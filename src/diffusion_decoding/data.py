@@ -36,12 +36,20 @@ def _build_vocab() -> list[str]:
     return vocab
 VOCAB: list[str] = _build_vocab()
 
-def _invert_list(words: list[str]) -> dict[str, int]:
+def _invert_list(text: list[str]) -> dict[str, int]:
     d: dict[str, int] = {}
-    for i, w in enumerate(words):
+    for i, w in enumerate(text):
         d[w] = i
     return d
 STOI: dict[str, int] = _invert_list(VOCAB)
+
+def _tti() -> list[tuple[int, int]]:
+    """text to id, from HANDS"""
+    hand_ids: list[tuple[int, int]] = []
+    for w1, w2 in HANDS:
+        hand_ids.append((STOI[w1], STOI[w2]))
+    return hand_ids
+HAND_IDS: list[tuple[int, int]] = _tti()
 
 VOCAB_SIZE = len(VOCAB)
 HAND_LEN = 2
@@ -49,7 +57,16 @@ SENT_LEN = 8
 MASK_ID = STOI["[MASK]"]
 
 ##############################
-# ENCODING & DECODING
+# HELPER FUNCTIONS
+##############################
+def _ttl(tensor) -> list[int]:
+    """tensor to list"""
+    if isinstance(tensor, torch.Tensor):
+        tensor = tensor.tolist()
+    return tensor
+
+##############################
+# MAIN FUNCTIONS
 ##############################
 
 def encode(text: str) -> list[int]:
@@ -61,8 +78,14 @@ def encode(text: str) -> list[int]:
 
 def decode(ids: list[int] | torch.Tensor) -> str:
     """decodes a list of ids into a sentence"""
-    if type(ids) is torch.Tensor:
-        ids = ids.tolist()
+    ids = _ttl(ids)
     for i in range(len(ids)):
         ids[i] = VOCAB[ids[i]]
     return " ".join(ids)
+
+def is_valid_hand(ids: list[int] | torch.Tensor) -> bool:
+    """checks if ids is a valid hand"""
+    ids = _ttl(ids)
+    if tuple(ids) in HAND_IDS:
+        return True
+    return False

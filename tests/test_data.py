@@ -18,3 +18,10 @@ def test_encode():
 def test_decode():
     assert data.decode([14, 18, 13, 9]) == "alice has royal flush"
     assert data.decode(torch.tensor([2, 4, 5, 15, 20])) == "one two three bob loses"
+
+def test_hand_ids():
+    assert data.HAND_IDS[9] == (13, 9)
+
+def test_valid_hand():
+    assert data.is_valid_hand(data.encode("plain straight"))
+    assert not data.is_valid_hand(data.encode("straight plain"))
