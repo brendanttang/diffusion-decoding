@@ -1,4 +1,6 @@
 from diffusion_decoding import data
+import pytest
+import torch
 
 def test_vocab():
     assert data.VOCAB == ["high", "card", "one", "pair", "two", "three", "kind", "plain", "straight", "flush", "full", "house", "four", "royal", "alice", "bob", "carol", "dave", "has", "beats", "loses", ".", "[MASK]"]
@@ -6,3 +8,13 @@ def test_vocab():
 def test_stoi():
     for i in range(data.VOCAB_SIZE):
         assert data.STOI[data.VOCAB[i]] == i
+
+def test_encode():
+    assert data.encode("alice has royal flush") == [14, 18, 13, 9]
+    assert data.encode("one two three bob loses") == [2, 4, 5, 15, 20]
+    with pytest.raises(KeyError):
+        data.encode("mathematics")
+
+def test_decode():
+    assert data.decode([14, 18, 13, 9]) == "alice has royal flush"
+    assert data.decode(torch.tensor([2, 4, 5, 15, 20])) == "one two three bob loses"

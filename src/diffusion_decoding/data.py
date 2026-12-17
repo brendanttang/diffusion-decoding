@@ -1,5 +1,9 @@
 import torch
 
+##############################
+# CONSTANTS
+##############################
+
 HANDS: list[tuple[str, str]] = [
     ("high", "card"),
     ("one", "pair"),
@@ -32,9 +36,9 @@ def _build_vocab() -> list[str]:
     return vocab
 VOCAB: list[str] = _build_vocab()
 
-def _invert_list(l: list[str]) -> dict[str, int]:
+def _invert_list(words: list[str]) -> dict[str, int]:
     d: dict[str, int] = {}
-    for i, w in enumerate(l):
+    for i, w in enumerate(words):
         d[w] = i
     return d
 STOI: dict[str, int] = _invert_list(VOCAB)
@@ -43,3 +47,22 @@ VOCAB_SIZE = len(VOCAB)
 HAND_LEN = 2
 SENT_LEN = 8
 MASK_ID = STOI["[MASK]"]
+
+##############################
+# ENCODING & DECODING
+##############################
+
+def encode(text: str) -> list[int]:
+    """encodes a sentence into a list of ids"""
+    ids = text.split()
+    for i in range(len(ids)):
+        ids[i] = STOI[ids[i]]
+    return ids
+
+def decode(ids: list[int] | torch.Tensor) -> str:
+    """decodes a list of ids into a sentence"""
+    if type(ids) is torch.Tensor:
+        ids = ids.tolist()
+    for i in range(len(ids)):
+        ids[i] = VOCAB[ids[i]]
+    return " ".join(ids)
