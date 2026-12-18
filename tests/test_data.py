@@ -30,3 +30,6 @@ def test_sample_hands():
     h1 = data.sample_hands(100, torch.Generator().manual_seed(67))
     h2 = data.sample_hands(100, torch.Generator().manual_seed(67))
     assert torch.equal(h1, h2)
+
+def test_invalid_rate():
+    assert data.invalid_rate(data.sample_hands(100, torch.Generator().manual_seed(67))) == 0.0

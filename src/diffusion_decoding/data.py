@@ -101,3 +101,17 @@ def sample_hands(n: int, generator: torch.Generator) -> torch.Tensor:
     """samples n random hands"""
     indices = torch.randint(0, 10, (n,), generator=generator)
     return HANDS_TENSOR[indices]
+
+def invalid_rate(batch: torch.Tensor) -> float:
+    invalid = 0
+    batch = batch.tolist()
+    if len(batch[0]) == 2:
+        for row in batch:
+            if not is_valid_hand(row):
+                invalid += 1
+    elif len(batch[0]) == 8:
+        # todo
+        pass
+    else:
+        raise ValueError
+    return invalid
