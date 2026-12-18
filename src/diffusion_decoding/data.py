@@ -92,9 +92,10 @@ def encode(text: str) -> list[int]:
 
 def decode(ids: list[int] | torch.Tensor) -> str:
     """decodes a list of ids into a sentence"""
-    text: str = _ttl(ids)
-    for i in range(len(text)):
-        text[i] = VOCAB[text[i]]
+    ids = _ttl(ids)
+    text: list[str] = []
+    for i in ids:
+        text.append(VOCAB[i])
     return " ".join(text)
 
 def is_valid_hand(ids: list[int] | torch.Tensor) -> bool:
@@ -112,9 +113,13 @@ def sample_hands(n: int, generator: torch.Generator) -> torch.Tensor:
 def invalid_rate(batch: torch.Tensor) -> float:
     invalid = 0
     batch = batch.tolist()
-    if len(batch[0]) == 2 or len(batch[0]) == 8:
+    if len(batch[0]) == 2:
         for row in batch:
             if not is_valid_hand(row):
+                invalid += 1
+    elif len(batch[0]) == 8:
+        for row in batch:
+            if not is_valid_sentence(row):
                 invalid += 1
     else:
         raise ValueError
@@ -147,12 +152,12 @@ def is_valid_sentence(ids: list[int] | torch.Tensor) -> bool:
 
 
 def sample_sentences(n: int, generator: torch.Generator) -> torch.Tensor:
-    h1_idx = torch.randint(0, 10, (n,), generator=generator)
-    second_offset = torch.randint(0, 9, (n,), generator=generator)
+    h1_idx = torch.randint(0, len(HANDS), (n,), generator=generator)
+    second_offset = torch.randint(0, len(HANDS) - 1, (n,), generator=generator)
     h2_idx = second_offset + (second_offset >= h1_idx).long()
     h1 = HANDS_TENSOR[h1_idx]
     h2 = HANDS_TENSOR[h2_idx]
-    name_idx = torch.randint(0, 4, (n,), generator=generator)
+    name_idx = torch.randint(0, len(NAMES), (n,), generator=generator)
     names = NAME_IDS_TENSOR[name_idx]
     verb_ids = torch.where(
         h1_idx > h2_idx,
