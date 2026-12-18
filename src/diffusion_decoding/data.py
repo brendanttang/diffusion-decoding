@@ -44,6 +44,10 @@ def _invert_list(text: list[str]) -> dict[str, int]:
     return d
 STOI: dict[str, int] = _invert_list(VOCAB)
 NAME_IDS = {STOI[n] for n in NAMES}
+NAME_IDS_TENSOR = torch.tensor(
+    [STOI[name] for name in NAMES],
+    dtype=torch.long
+)
 
 def _tti() -> list[tuple[int, int]]:
     """text to id, from HANDS"""
@@ -140,3 +144,22 @@ def is_valid_sentence(ids: list[int] | torch.Tensor) -> bool:
         else:
             return True if text[4] == STOI["loses"] else False
     return False
+
+
+def sample_sentences(n: int, generator: torch.Generator) -> torch.Tensor:
+    h1_idx = torch.randint(0, 10, (n,), generator=generator)
+    second_offset = torch.randint(0, 9, (n,), generator=generator)
+    h2_idx = second_offset + (second_offset >= h1_idx).long()
+    h1 = HANDS_TENSOR[h1_idx]
+    h2 = HANDS_TENSOR[h2_idx]
+    name_idx = torch.randint(0, 4, (n,), generator=generator)
+    names = NAME_IDS_TENSOR[name_idx]
+    verb_ids = torch.where(
+        h1_idx > h2_idx,
+        STOI["beats"],
+        STOI["loses"]
+    )
+    has_ids = torch.full((n,), STOI["has"], dtype=torch.long)
+    period_ids = torch.full((n,), STOI["."], dtype=torch.long)
+    sentences = torch.stack([names, has_ids, h1[:, 0], h1[:, 1], verb_ids, h2[:, 0], h2[:, 1], period_ids], dim=1)
+    return sentences

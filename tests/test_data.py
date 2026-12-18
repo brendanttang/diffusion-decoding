@@ -41,3 +41,7 @@ def test_independent_invalid_rate():
 def test_valid_sentence():
     assert data.is_valid_sentence(data.encode("carol has four kind beats two pair ."))
     assert not data.is_valid_sentence(data.encode("bob has one pair beats full house ."))
+
+def test_sample_sentences():
+    sentences = data.sample_sentences(100_000, torch.Generator().manual_seed(67))
+    assert all(data.is_valid_sentence(row) for row in sentences.tolist())
