@@ -50,6 +50,13 @@ def _tti() -> list[tuple[int, int]]:
         hand_ids.append((STOI[w1], STOI[w2]))
     return hand_ids
 HAND_IDS: list[tuple[int, int]] = _tti()
+HANDS_SET: set[tuple[int, int]] = set(HAND_IDS) # faster lookup
+
+def _itt() -> torch.Tensor:
+    """id to tensor, from HAND_IDS"""
+    hands_tensor = torch.tensor(HAND_IDS, dtype=torch.long)
+    return hands_tensor
+HANDS_TENSOR: torch.Tensor = _itt()
 
 VOCAB_SIZE = len(VOCAB)
 HAND_LEN = 2
@@ -78,14 +85,19 @@ def encode(text: str) -> list[int]:
 
 def decode(ids: list[int] | torch.Tensor) -> str:
     """decodes a list of ids into a sentence"""
-    ids = _ttl(ids)
-    for i in range(len(ids)):
-        ids[i] = VOCAB[ids[i]]
-    return " ".join(ids)
+    text: str = _ttl(ids)
+    for i in range(len(text)):
+        text[i] = VOCAB[text[i]]
+    return " ".join(text)
 
 def is_valid_hand(ids: list[int] | torch.Tensor) -> bool:
     """checks if ids is a valid hand"""
     ids = _ttl(ids)
-    if tuple(ids) in HAND_IDS:
+    if tuple(ids) in HANDS_SET:
         return True
     return False
+
+def sample_hands(n: int, generator: torch.Generator) -> torch.Tensor:
+    """samples n random hands"""
+    indices = torch.randint(0, 10, (n,), generator=generator)
+    return HANDS_TENSOR[indices]

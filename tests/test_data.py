@@ -25,3 +25,8 @@ def test_hand_ids():
 def test_valid_hand():
     assert data.is_valid_hand(data.encode("plain straight"))
     assert not data.is_valid_hand(data.encode("straight plain"))
+
+def test_sample_hands():
+    h1 = data.sample_hands(100, torch.Generator().manual_seed(67))
+    h2 = data.sample_hands(100, torch.Generator().manual_seed(67))
+    assert torch.equal(h1, h2)
