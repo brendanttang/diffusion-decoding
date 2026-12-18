@@ -33,3 +33,6 @@ def test_sample_hands():
 
 def test_invalid_rate():
     assert data.invalid_rate(data.sample_hands(100, torch.Generator().manual_seed(67))) == 0.0
+
+def test_independent_invalid_rate():
+    assert data.independent_invalid_rate() == pytest.approx(0.76)

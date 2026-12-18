@@ -1,4 +1,5 @@
 import torch
+from collections import Counter
 
 ##############################
 # CONSTANTS
@@ -114,4 +115,12 @@ def invalid_rate(batch: torch.Tensor) -> float:
         pass
     else:
         raise ValueError
-    return invalid
+    return invalid / len(batch)
+
+def independent_invalid_rate() -> float:
+    c0 = Counter(h[0] for h in HANDS)
+    c1 = Counter(h[1] for h in HANDS)
+    valid = 0
+    for hand in HANDS:
+        valid += c0[hand[0]] * c1[hand[1]] / len(HANDS) ** 2
+    return 1 - valid
