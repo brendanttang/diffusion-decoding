@@ -43,6 +43,7 @@ def _invert_list(text: list[str]) -> dict[str, int]:
         d[w] = i
     return d
 STOI: dict[str, int] = _invert_list(VOCAB)
+NAME_IDS = {STOI[n] for n in NAMES}
 
 def _tti() -> list[tuple[int, int]]:
     """text to id, from HANDS"""
@@ -51,6 +52,7 @@ def _tti() -> list[tuple[int, int]]:
         hand_ids.append((STOI[w1], STOI[w2]))
     return hand_ids
 HAND_IDS: list[tuple[int, int]] = _tti()
+HAND_RANK = {pair: i for i, pair in enumerate(HAND_IDS)} # invert HANDS
 HANDS_SET: set[tuple[int, int]] = set(HAND_IDS) # faster lookup
 
 def _itt() -> torch.Tensor:
@@ -106,13 +108,10 @@ def sample_hands(n: int, generator: torch.Generator) -> torch.Tensor:
 def invalid_rate(batch: torch.Tensor) -> float:
     invalid = 0
     batch = batch.tolist()
-    if len(batch[0]) == 2:
+    if len(batch[0]) == 2 or len(batch[0]) == 8:
         for row in batch:
             if not is_valid_hand(row):
                 invalid += 1
-    elif len(batch[0]) == 8:
-        # todo
-        pass
     else:
         raise ValueError
     return invalid / len(batch)
@@ -124,3 +123,20 @@ def independent_invalid_rate() -> float:
     for hand in HANDS:
         valid += c0[hand[0]] * c1[hand[1]] / len(HANDS) ** 2
     return 1 - valid
+
+def is_valid_sentence(ids: list[int] | torch.Tensor) -> bool:
+    text: list[int] = _ttl(ids)
+    if len(text) == 8 and text[0] in NAME_IDS and text[1] == STOI["has"] and text[7] == STOI["."]:
+        # grammar is correct
+        h1 = tuple(text[2:4])
+        h2 = tuple(text[5:7])
+        if h1 not in HANDS_SET or h2 not in HANDS_SET:
+            return False
+        if h1 == h2:
+            # hands are the same
+            return False
+        elif HAND_RANK[h1] > HAND_RANK[h2]:
+            return True if text[4] == STOI["beats"] else False
+        else:
+            return True if text[4] == STOI["loses"] else False
+    return False

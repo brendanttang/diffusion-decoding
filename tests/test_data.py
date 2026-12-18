@@ -33,6 +33,11 @@ def test_sample_hands():
 
 def test_invalid_rate():
     assert data.invalid_rate(data.sample_hands(100, torch.Generator().manual_seed(67))) == 0.0
+    # assert data.invalid_rate() todo sample sentences
 
 def test_independent_invalid_rate():
     assert data.independent_invalid_rate() == pytest.approx(0.76)
+
+def test_valid_sentence():
+    assert data.is_valid_sentence(data.encode("carol has four kind beats two pair ."))
+    assert not data.is_valid_sentence(data.encode("bob has one pair beats full house ."))
