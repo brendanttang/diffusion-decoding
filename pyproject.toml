@@ -1,7 +1,7 @@
 [project]
 name = "diffusion-decoding"
 version = "0.1.0"
-description = "temporary placeholder text :v"
+description = "Measuring and reducing invalid output in parallel decoding of masked diffusion language models"
 readme = "README.md"
 authors = [
     { name = "Brendan Tang", email = "brendan.t.tang@gmail.com" }
