@@ -33,3 +33,16 @@ def model_marginals(model, seq_len: int) -> torch.Tensor:
     model.eval()
     ids = torch.full((1, seq_len), MASK_ID, dtype=torch.long)
     return next_token_probs(model, ids)[0]
+
+def conditional_table(valid: torch.Tensor, given: int, target: int) -> torch.Tensor:
+    table = torch.zeros(VOCAB_SIZE, VOCAB_SIZE)
+    for g, t in zip(valid[:, given].tolist(), valid[:, target].tolist()):
+        table[g, t] += 1
+    totals = table.sum(dim=1, keepdim=True)
+    return table / totals.clamp(min=1)
+
+def acceptance_probability(valid: torch.Tensor, first: int, second: int) -> float:
+    marginals = data_marginals(valid)
+    cond = conditional_table(valid, first, second)
+    overlap = torch.minimum(cond, marginals[second].unsqueeze(0)).sum(dim=1)
+    return (marginals[first] * overlap).sum().item()
