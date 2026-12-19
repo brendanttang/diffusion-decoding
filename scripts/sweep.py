@@ -2,7 +2,7 @@ import argparse
 from pathlib import Path
 import pandas as pd
 from scipy.stats import binomtest
-from diffusion_decoding.decode import measure_k, model_calls
+from diffusion_decoding.decode import measure_strategy, model_calls
 from diffusion_decoding.model import load_checkpoint
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -27,6 +27,7 @@ def save_rows(rows: list[dict]) -> None:
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--task", default="sentences")
+    parser.add_argument("--strategy", choices=["random", "confidence"], default="random")
     parser.add_argument("--n", type=int, default=10_000)
     parser.add_argument("--ks", type=int, nargs="+", default=[1, 2, 4, 8])
     parser.add_argument("--seeds", type=int, nargs="+", default=[0, 1, 2])
@@ -34,18 +35,18 @@ def main():
     model, cfg = load_checkpoint(args.task, CHECKPOINT_DIR)
     L = cfg.seq_len
     rows = []
-    print(f"{args.task}, {args.n} samples per setting, random positions")
+    print(f"{args.task}, {args.n} samples per setting, {args.strategy} positions")
     print(f"{'k':>3} {'steps':>6} {'mean':>8} {'std':>8}  per seed")
     for k in args.ks:
         rates = []
         for seed in args.seeds:
-            rate, _ = measure_k(model, k, args.n, L, seed)
+            rate, _ = measure_strategy(model, args.strategy, k, args.n, L, seed)
             invalid = round(rate * args.n)
             low, high = wilson(invalid, args.n)
             rates.append(rate)
             rows.append({
                 "task": args.task,
-                "method": "random",
+                "method": args.strategy,
                 "k": k,
                 "seed": seed,
                 "n": args.n,
