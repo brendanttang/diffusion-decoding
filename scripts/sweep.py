@@ -1,0 +1,64 @@
+import argparse
+from pathlib import Path
+import pandas as pd
+from scipy.stats import binomtest
+from diffusion_decoding.decode import measure_k, model_calls
+from diffusion_decoding.model import load_checkpoint
+
+ROOT = Path(__file__).resolve().parent.parent
+CHECKPOINT_DIR = ROOT / "checkpoints"
+RESULTS_PATH = ROOT / "results" / "results.csv"
+KEY = ["task", "method", "k", "seed", "n"]
+
+def wilson(invalid: int, n: int) -> tuple[float, float]:
+    ci = binomtest(invalid, n).proportion_ci(confidence_level=0.95, method="wilson")
+    return ci.low, ci.high
+
+def save_rows(rows: list[dict]) -> None:
+    new = pd.DataFrame(rows)
+    RESULTS_PATH.parent.mkdir(parents=True, exist_ok=True)
+    if RESULTS_PATH.exists():
+        old = pd.read_csv(RESULTS_PATH)
+        merged = pd.concat([old, new]).drop_duplicates(subset=KEY, keep="last")
+    else:
+        merged = new
+    merged.to_csv(RESULTS_PATH, index=False)
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--task", default="sentences")
+    parser.add_argument("--n", type=int, default=10_000)
+    parser.add_argument("--ks", type=int, nargs="+", default=[1, 2, 4, 8])
+    parser.add_argument("--seeds", type=int, nargs="+", default=[0, 1, 2])
+    args = parser.parse_args()
+    model, cfg = load_checkpoint(args.task, CHECKPOINT_DIR)
+    L = cfg.seq_len
+    rows = []
+    print(f"{args.task}, {args.n} samples per setting, random positions")
+    print(f"{'k':>3} {'steps':>6} {'mean':>8} {'std':>8}  per seed")
+    for k in args.ks:
+        rates = []
+        for seed in args.seeds:
+            rate, _ = measure_k(model, k, args.n, L, seed)
+            invalid = round(rate * args.n)
+            low, high = wilson(invalid, args.n)
+            rates.append(rate)
+            rows.append({
+                "task": args.task,
+                "method": "random",
+                "k": k,
+                "seed": seed,
+                "n": args.n,
+                "invalid_rate": rate,
+                "ci_low": low,
+                "ci_high": high,
+                "model_calls": model_calls(L, k),
+            })
+        series = pd.Series(rates)
+        per_seed = " ".join(f"{r:.4f}" for r in rates)
+        print(f"{k:>3} {model_calls(L, k):>6} {series.mean():>8.4f} {series.std():>8.4f}  {per_seed}")
+    save_rows(rows)
+    print(f"saved {len(rows)} rows to {RESULTS_PATH}")
+
+if __name__ == "__main__":
+    main()

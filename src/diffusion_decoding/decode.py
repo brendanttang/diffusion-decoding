@@ -61,3 +61,39 @@ def measure_invalid(model, mode: str, n: int, seq_len: int, seed: int, batch_siz
     samples = generate(model, mode, n, seq_len, generator, batch_size)
     flags = invalid_flags(samples)
     return flags.float().mean().item(), samples
+
+def kstep_decode(model, n: int, seq_len: int, k: int, generator: torch.Generator) -> torch.Tensor:
+    if k < 1 or k > seq_len:
+        raise ValueError
+    ids = torch.full((n, seq_len), MASK_ID, dtype=torch.long)
+    order = torch.rand((n, seq_len), generator=generator).argsort(dim=1)
+    rows = torch.arange(n).unsqueeze(1)
+    for start in range(0, seq_len, k):
+        positions = order[:, start:start + k]
+        probs = next_token_probs(model, ids)
+        chosen = probs[rows, positions]
+        width = positions.shape[1]
+        drawn = draw(chosen.reshape(n * width, -1), generator)
+        ids[rows, positions] = drawn.reshape(n, width)
+    return ids
+
+def generate_k(model, k: int, n: int, seq_len: int, generator: torch.Generator, batch_size: int = 1000) -> torch.Tensor:
+    if n <= 0 or batch_size <= 0:
+        raise ValueError
+    model.eval()
+    chunks = []
+    done = 0
+    while done < n:
+        size = min(batch_size, n - done)
+        chunks.append(kstep_decode(model, size, seq_len, k, generator))
+        done += size
+    return torch.cat(chunks)
+
+def model_calls(seq_len: int, k: int) -> int:
+    return (seq_len + k - 1) // k
+
+def measure_k(model, k: int, n: int, seq_len: int, seed: int, batch_size: int = 1000) -> tuple[float, torch.Tensor]:
+    generator = torch.Generator().manual_seed(seed)
+    samples = generate_k(model, k, n, seq_len, generator, batch_size)
+    flags = invalid_flags(samples)
+    return flags.float().mean().item(), samples
