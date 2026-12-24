@@ -73,7 +73,3 @@ results/                  results.csv, loss curves, sweep.png / sweep.pdf
 - Costs are counts of model runs, not wall-clock time. The waiting-step cost of speculative decoding assumes the batch of verification runs takes about as long as one run; its total runs are higher than sequential's.
 - Confidence decoding and threshold decoding are heuristics with no guarantee; confidence did not help at k = 4. The speculative rule matches the distribution of sequential decoding that fills positions in the same random order. It omits the extra 'bonus' token that the original method samples when every draft is accepted.
 - The methods are not new: this is a controlled measurement of known techniques.
-
-## License
-
-MIT
