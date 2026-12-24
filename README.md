@@ -74,13 +74,6 @@ results/                  results.csv, loss curves, sweep.png / sweep.pdf
 - Confidence decoding and threshold decoding are heuristics with no guarantee; confidence did not help at k = 4. The speculative rule matches the distribution of sequential decoding that fills positions in the same random order. It omits the extra 'bonus' token that the original method samples when every draft is accepted.
 - The methods are not new: this is a controlled measurement of known techniques.
 
-## References
-
-- Nie et al., [Large Language Diffusion Models](https://arxiv.org/abs/2502.09992) (LLaDA), 2025
-- Lou, Meng and Ermon, [Discrete Diffusion Modeling by Estimating the Ratios of the Data Distribution](https://arxiv.org/abs/2310.16834) (SEDD), ICML 2024
-- Leviathan, Kalman and Matias, [Fast Inference from Transformers via Speculative Decoding](https://arxiv.org/abs/2211.17192), ICML 2023
-- Wu et al., [Fast-dLLM](https://arxiv.org/abs/2505.22618), 2025
-
 ## License
 
 MIT
