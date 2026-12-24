@@ -1,4 +1,4 @@
-# diffusion-decoding
+# Diffusion Language Model Study
 
 How often does parallel decoding in a masked diffusion language model produce invalid output, can that rate be predicted exactly, and what does it cost to reduce it?
 
